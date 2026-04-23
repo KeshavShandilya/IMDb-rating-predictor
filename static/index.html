@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IMDb Rating Predictor — AI Dashboard</title>
+  <meta name="description" content="Predict IMDb movie ratings using an ensemble ML model. Enter movie details and get an instant AI-powered rating prediction with confidence score." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════ HEADER ═══════════════════════════════════ -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <span class="logo-icon">🎬</span>
+      <div class="logo-text">
+        <span class="logo-title">CinePredict</span>
+        <span class="logo-sub">IMDb Rating AI</span>
+      </div>
+    </div>
+    <nav class="header-stats" id="headerStats">
+      <div class="stat-pill">
+        <span class="pill-dot green"></span>
+        <span id="modelStatus">Loading model…</span>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<!-- ════════════════════════════════ HERO ════════════════════════════════════ -->
+<section class="hero">
+  <div class="hero-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+  <div class="hero-content">
+    <div class="badge">✨ Powered by Random Forest + Gradient Boosting</div>
+    <h1 class="hero-title">
+      Predict Any Movie's<br />
+      <span class="gradient-text">IMDb Rating</span>
+    </h1>
+    <p class="hero-subtitle">
+      Enter your movie's details below. Our ensemble ML model analyses 12 key
+      features to forecast the IMDb score with high accuracy.
+    </p>
+    <div class="model-metrics" id="modelMetrics">
+      <div class="metric-card">
+        <span class="metric-val" id="metricMAE">—</span>
+        <span class="metric-lbl">Mean Abs Error</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val" id="metricR2">—</span>
+        <span class="metric-lbl">R² Score</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val" id="metricAcc">—</span>
+        <span class="metric-lbl">Accuracy</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-val" id="metricF1">—</span>
+        <span class="metric-lbl">F1 Score</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════ MAIN CONTENT ════════════════════════════════ -->
+<main class="main-grid">
+
+  <!-- ── FORM PANEL ── -->
+  <section class="panel form-panel" aria-label="Movie Details Form">
+    <div class="panel-header">
+      <span class="panel-icon">📋</span>
+      <h2 class="panel-title">Movie Details</h2>
+    </div>
+
+    <form id="predictForm" class="predict-form" novalidate>
+
+      <!-- Row 1 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="title">Movie Title <span class="optional">(optional)</span></label>
+          <input type="text" id="title" placeholder="e.g. Interstellar" />
+        </div>
+        <div class="form-group">
+          <label for="genre">Genre <span class="required">*</span></label>
+          <div class="select-wrap">
+            <select id="genre" required>
+              <option value="">Select genre…</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="budget">Budget ($ million) <span class="required">*</span></label>
+          <input type="number" id="budget" placeholder="e.g. 165" min="0.1" step="0.1" required />
+        </div>
+        <div class="form-group">
+          <label for="runtime">Runtime (minutes) <span class="required">*</span></label>
+          <input type="number" id="runtime" placeholder="e.g. 169" min="30" max="360" required />
+        </div>
+      </div>
+
+      <!-- Row 3 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="year">Release Year <span class="required">*</span></label>
+          <input type="number" id="year" placeholder="e.g. 2014" min="1900" max="2030" required />
+        </div>
+        <div class="form-group">
+          <label for="votes">Expected Votes</label>
+          <input type="number" id="votes" placeholder="e.g. 2000000" min="100" />
+        </div>
+      </div>
+
+      <!-- Row 4 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="directorTier">Director Tier <span class="required">*</span></label>
+          <div class="select-wrap">
+            <select id="directorTier" required>
+              <option value="">Select tier…</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="seasonRelease">Release Season <span class="required">*</span></label>
+          <div class="select-wrap">
+            <select id="seasonRelease" required>
+              <option value="">Select season…</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slider: Cast Star Power -->
+      <div class="form-group full-width">
+        <label for="castPower">Cast Star Power</label>
+        <div class="slider-row">
+          <input type="range" id="castPower" class="slider" min="0" max="10" step="0.5" value="5" />
+          <span class="slider-value" id="castPowerVal">5.0</span>
+        </div>
+        <div class="slider-labels">
+          <span>Unknown</span><span>A-List Superstars</span>
+        </div>
+      </div>
+
+      <!-- Row 5 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="awards">Awards Won</label>
+          <input type="number" id="awards" placeholder="e.g. 2" min="0" value="0" />
+        </div>
+        <div class="form-group">
+          <label for="productionTier">Production Company</label>
+          <div class="select-wrap">
+            <select id="productionTier">
+              <option value="0">Indie / Small</option>
+              <option value="1" selected>Mid-tier</option>
+              <option value="2">Major Studio</option>
+            </select>
+            <span class="select-arrow">▾</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toggle chips -->
+      <div class="toggle-row">
+        <button type="button" class="chip-toggle" id="toggleSequel" data-val="0" aria-pressed="false">
+          <span class="chip-dot"></span> Sequel / Part of Franchise
+        </button>
+        <button type="button" class="chip-toggle" id="toggleAdaptation" data-val="0" aria-pressed="false">
+          <span class="chip-dot"></span> Based on Source Material
+        </button>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="btn-predict" id="predictBtn">
+        <span class="btn-icon">🔮</span>
+        <span class="btn-label">Predict Rating</span>
+        <div class="btn-glow"></div>
+      </button>
+    </form>
+  </section>
+
+  <!-- ── RESULT PANEL ── -->
+  <aside class="panel result-panel" id="resultPanel" aria-label="Prediction Result">
+
+    <!-- Placeholder state -->
+    <div class="result-placeholder" id="resultPlaceholder">
+      <div class="placeholder-art">
+        <div class="film-reel">🎞️</div>
+        <div class="placeholder-rings">
+          <div class="ring r1"></div>
+          <div class="ring r2"></div>
+          <div class="ring r3"></div>
+        </div>
+      </div>
+      <p class="placeholder-text">Fill in the movie details<br />and click <strong>Predict Rating</strong></p>
+    </div>
+
+    <!-- Result state (hidden initially) -->
+    <div class="result-content" id="resultContent" hidden>
+
+      <!-- Movie title -->
+      <p class="result-movie-name" id="resultMovieName"></p>
+
+      <!-- Big rating dial -->
+      <div class="rating-dial-wrap">
+        <svg class="rating-dial" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <circle class="dial-bg"   cx="100" cy="100" r="80" />
+          <circle class="dial-track" cx="100" cy="100" r="80"
+            stroke-dasharray="502.65" stroke-dashoffset="502.65"
+            id="dialArc" />
+          <text class="dial-score" x="100" y="95" text-anchor="middle"
+            dominant-baseline="middle" id="dialScore">0.0</text>
+          <text class="dial-max"  x="100" y="120" text-anchor="middle"
+            dominant-baseline="middle">/10</text>
+        </svg>
+        <div class="rating-verdict" id="ratingVerdict"></div>
+      </div>
+
+      <!-- Confidence bar -->
+      <div class="confidence-section">
+        <div class="conf-header">
+          <span>Model Confidence</span>
+          <span id="confPct">—</span>
+        </div>
+        <div class="conf-bar-bg">
+          <div class="conf-bar-fill" id="confBarFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Model breakdown -->
+      <div class="breakdown-section">
+        <h3 class="breakdown-title">Model Breakdown</h3>
+        <div class="breakdown-bars">
+          <div class="bbar-row">
+            <span class="bbar-label">🌲 Random Forest</span>
+            <div class="bbar-track">
+              <div class="bbar-fill rf" id="rfBar" style="width:0%"></div>
+            </div>
+            <span class="bbar-val" id="rfVal">—</span>
+          </div>
+          <div class="bbar-row">
+            <span class="bbar-label">🚀 Gradient Boost</span>
+            <div class="bbar-track">
+              <div class="bbar-fill gb" id="gbBar" style="width:0%"></div>
+            </div>
+            <span class="bbar-val" id="gbVal">—</span>
+          </div>
+          <div class="bbar-row">
+            <span class="bbar-label">⚡ Ensemble</span>
+            <div class="bbar-track">
+              <div class="bbar-fill ens" id="ensBar" style="width:0%"></div>
+            </div>
+            <span class="bbar-val" id="ensVal">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comparable ratings scale -->
+      <div class="scale-section">
+        <h3 class="breakdown-title">IMDb Rating Scale</h3>
+        <div class="scale-bar-wrap" id="scaleBar"></div>
+      </div>
+
+      <!-- Reset -->
+      <button class="btn-reset" id="resetBtn">🔄 Predict Another</button>
+    </div>
+
+    <!-- Loading overlay -->
+    <div class="loading-overlay" id="loadingOverlay" hidden>
+      <div class="spinner">
+        <div class="spin-ring"></div>
+        <div class="spin-ring inner"></div>
+      </div>
+      <p>Analysing with AI…</p>
+    </div>
+  </aside>
+
+</main>
+
+<!-- ════════════════════════════ HISTORY TABLE ═══════════════════════════════ -->
+<section class="history-section" id="historySection" hidden>
+  <div class="history-header">
+    <h2>🕓 Recent Predictions</h2>
+    <button class="btn-clear" id="clearHistory">Clear</button>
+  </div>
+  <div class="table-wrap">
+    <table class="history-table" id="historyTable">
+      <thead>
+        <tr>
+          <th>Movie</th><th>Genre</th><th>Budget ($M)</th>
+          <th>Runtime</th><th>Rating</th><th>Verdict</th>
+        </tr>
+      </thead>
+      <tbody id="historyBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══════════════════════════════ FOOTER ═════════════════════════════════════ -->
+<footer class="footer">
+  <p>🎬 CinePredict &nbsp;·&nbsp; Ensemble ML Model &nbsp;·&nbsp; Built with Flask + Scikit-learn</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
